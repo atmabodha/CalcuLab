@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.example.calculator.bill.BillScanResult
+import com.example.calculator.bill.BillScannerEngine
 import com.example.calculator.engine.AngleMode
 import com.example.calculator.engine.EvalErrorType
 import com.example.calculator.voice.VoiceAlternative
@@ -34,6 +35,7 @@ data class VoiceUiState(
 @Stable
 data class BillScannerUiState(
     val isSheetOpen: Boolean = false,
+    val selectedEngine: BillScannerEngine = BillScannerEngine.GEMINI_FLASH_LITE,
     val previewBitmap: Bitmap? = null,
     val isAnalyzing: Boolean = false,
     val scanResult: BillScanResult? = null,

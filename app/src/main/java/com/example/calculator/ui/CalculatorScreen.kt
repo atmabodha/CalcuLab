@@ -425,6 +425,8 @@ fun CalculatorScreen(
         BillScannerBottomSheet(
             billState = state.billScanner,
             onDismiss = { onAction(CalculatorAction.CloseBillScanner) },
+            onSelectEngine = { onAction(CalculatorAction.SelectBillScannerEngine(it)) },
+            onRetryScan = { onAction(CalculatorAction.RetryBillScan) },
             onTakePhoto = onTakeBillPhotoClick,
             onUploadPhoto = onUploadBillPhotoClick,
             onToggleItem = { onAction(CalculatorAction.ToggleBillItem(it)) },

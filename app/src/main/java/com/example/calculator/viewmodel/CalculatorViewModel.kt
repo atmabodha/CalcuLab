@@ -6,8 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.calculator.bill.BillLineItem
 import com.example.calculator.bill.BillScanResult
+import com.example.calculator.bill.BillScannerEngine
 import com.example.calculator.bill.BillScannerRepository
-import com.example.calculator.bill.GeminiBillScannerRepository
+import com.example.calculator.bill.HybridBillScannerRepository
 import com.example.calculator.engine.AngleMode
 import com.example.calculator.engine.EvalResult
 import com.example.calculator.engine.ExpressionCursorHelper
@@ -30,7 +31,7 @@ import kotlin.math.round
 private const val TAG = "CalculatorViewModel"
 
 class CalculatorViewModel(
-    private val billScannerRepository: BillScannerRepository = GeminiBillScannerRepository()
+    private val billScannerRepository: BillScannerRepository = HybridBillScannerRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalculatorUiState())
@@ -248,7 +249,16 @@ class CalculatorViewModel(
                     )
                 }
             }
-            is CalculatorAction.AnalyzeBillBitmap -> handleAnalyzeBillBitmap(action.bitmap)
+            is CalculatorAction.SelectBillScannerEngine -> handleSelectBillScannerEngine(action.engine)
+            CalculatorAction.RetryBillScan -> {
+                val bitmap = _uiState.value.billScanner.previewBitmap
+                if (bitmap != null) {
+                    handleAnalyzeBillBitmap(bitmap, _uiState.value.billScanner.selectedEngine)
+                }
+            }
+            is CalculatorAction.AnalyzeBillBitmap -> {
+                handleAnalyzeBillBitmap(action.bitmap, _uiState.value.billScanner.selectedEngine)
+            }
             is CalculatorAction.BillScannerError -> {
                 _uiState.update {
                     it.copy(
@@ -635,12 +645,29 @@ class CalculatorViewModel(
         }
     }
 
-    private fun handleAnalyzeBillBitmap(bitmap: Bitmap) {
+    private fun handleSelectBillScannerEngine(engine: BillScannerEngine) {
+        val currentBitmap = _uiState.value.billScanner.previewBitmap
+        val previousEngine = _uiState.value.billScanner.selectedEngine
+        _uiState.update {
+            it.copy(
+                billScanner = it.billScanner.copy(
+                    selectedEngine = engine,
+                    errorMessage = null
+                )
+            )
+        }
+        if (currentBitmap != null && (previousEngine != engine || _uiState.value.billScanner.scanResult == null)) {
+            handleAnalyzeBillBitmap(currentBitmap, engine)
+        }
+    }
+
+    private fun handleAnalyzeBillBitmap(bitmap: Bitmap, engine: BillScannerEngine) {
         billAnalysisJob?.cancel()
         _uiState.update {
             it.copy(
                 billScanner = it.billScanner.copy(
                     isSheetOpen = true,
+                    selectedEngine = engine,
                     previewBitmap = bitmap,
                     isAnalyzing = true,
                     errorMessage = null
@@ -649,7 +676,7 @@ class CalculatorViewModel(
         }
         billAnalysisJob = viewModelScope.launch {
             try {
-                val result = billScannerRepository.analyzeBill(bitmap)
+                val result = billScannerRepository.analyzeBill(bitmap, engine)
                 val maxId = result.items.maxOfOrNull { it.id } ?: 0L
                 if (maxId >= nextBillItemId) {
                     nextBillItemId = maxId + 1L
@@ -664,19 +691,19 @@ class CalculatorViewModel(
                     )
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Bill scan timed out", e)
+                Log.e(TAG, "Bill scan timed out on $engine", e)
                 _uiState.update {
                     it.copy(
                         billScanner = it.billScanner.copy(
                             isAnalyzing = false,
-                            errorMessage = "Bill scan timed out after 60 seconds. Please check your connection and try again."
+                            errorMessage = "Gemini Flash-Lite timed out after 45s. You can retry or switch to Offline OCR below."
                         )
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Firebase AI bill scan failed", e)
+                Log.e(TAG, "Bill scan failed on $engine", e)
                 _uiState.update {
                     it.copy(
                         billScanner = it.billScanner.copy(

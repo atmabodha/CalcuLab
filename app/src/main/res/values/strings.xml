@@ -49,7 +49,7 @@
     <string name="bill_take_photo">Take Photo</string>
     <string name="bill_upload_photo">Upload Bill</string>
     <string name="bill_camera_permission_denied">Camera permission is required to photograph a bill. You can still upload a photo.</string>
-    <string name="bill_analyzing">Reading bill items &amp; total with Gemini Vision…</string>
+    <string name="bill_analyzing">Reading bill with Gemini Flash-Lite…</string>
     <string name="bill_placeholder_notice">Sample bill output shown — automatic AI receipt scanning requires Firebase AI Logic.</string>
     <string name="bill_items_header">Itemized Prices</string>
     <string name="bill_subtotal_label">Items Subtotal</string>
@@ -69,8 +69,14 @@
     <string name="bill_remove_item_cd">Remove item</string>
     <string name="bill_image_load_error">Could not read the selected image. Please try another photo.</string>
     <string name="bill_default_item_name">Item</string>
-    <string name="bill_ocr_badge">GEMINI VISION</string>
-    <string name="bill_no_prices_found">No item prices were detected in this image. Try a clearer, well-lit photo or add prices below.</string>
+    <string name="bill_ocr_badge">FLASH-LITE</string>
+    <string name="bill_offline_badge">OFFLINE OCR</string>
+    <string name="bill_engine_gemini_lite">Fast AI (Flash-Lite)</string>
+    <string name="bill_engine_offline_ocr">Offline OCR</string>
+    <string name="bill_analyzing_offline">Scanning bill offline on device…</string>
+    <string name="bill_retry_button">Retry</string>
+    <string name="bill_try_offline_button">Try Offline OCR</string>
+    <string name="bill_no_prices_found">No item prices were detected in this image. Try switching scanner mode, taking a clearer photo, or adding prices below.</string>
     <string name="bill_round_off_label">Round Off</string>
     <string name="bill_view_scanned_text">View scan notes</string>
     <string name="bill_hide_scanned_text">Hide scan notes</string>

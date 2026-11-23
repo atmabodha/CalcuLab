@@ -22,18 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.calculator.bill.BillLineItem
 import com.example.calculator.bill.BillScanResult
+import com.example.calculator.bill.BillScannerEngine
 import com.example.calculator.viewmodel.BillScannerUiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalCalculatorColors
@@ -86,6 +90,8 @@ import kotlin.math.abs
 fun BillScannerBottomSheet(
     billState: BillScannerUiState,
     onDismiss: () -> Unit,
+    onSelectEngine: (BillScannerEngine) -> Unit,
+    onRetryScan: () -> Unit,
     onTakePhoto: () -> Unit,
     onUploadPhoto: () -> Unit,
     onToggleItem: (Long) -> Unit,
@@ -152,6 +158,7 @@ fun BillScannerBottomSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
+                        val isOffline = billState.selectedEngine == BillScannerEngine.OFFLINE_OCR
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = colors.scientificActiveBg,
@@ -163,13 +170,15 @@ fun BillScannerBottomSheet(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    imageVector = if (isOffline) Icons.Rounded.DocumentScanner else Icons.Rounded.Bolt,
                                     contentDescription = null,
                                     tint = colors.accentScientific,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
-                                    text = stringResource(R.string.bill_ocr_badge),
+                                    text = stringResource(
+                                        if (isOffline) R.string.bill_offline_badge else R.string.bill_ocr_badge
+                                    ),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                     color = colors.accentScientific
                                 )
@@ -245,7 +254,13 @@ fun BillScannerBottomSheet(
                 }
             }
 
-            // Error notice if permission denied or image failed to load
+            // Scanner Engine Toggle: Fast AI (Gemini 3.5 Flash-Lite) vs Offline OCR
+            ScannerEngineSelector(
+                selectedEngine = billState.selectedEngine,
+                onSelectEngine = onSelectEngine
+            )
+
+            // Error notice if permission denied, timeout, or scan failed
             billState.errorMessage?.let { errorMsg ->
                 Surface(
                     modifier = Modifier
@@ -255,22 +270,84 @@ fun BillScannerBottomSheet(
                     color = colors.controlKeyBg,
                     border = BorderStroke(1.dp, colors.controlKeyBorder)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            tint = colors.errorText,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = errorMsg,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.errorText
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = colors.errorText,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = errorMsg,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.errorText
+                            )
+                        }
+                        if (billState.previewBitmap != null && !billState.isAnalyzing) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onRetryScan,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("bill_retry_scan_button"),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, colors.errorText.copy(alpha = 0.5f)),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = null,
+                                        tint = colors.errorText,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.bill_retry_button),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colors.errorText
+                                    )
+                                }
+                                if (billState.selectedEngine != BillScannerEngine.OFFLINE_OCR) {
+                                    Button(
+                                        onClick = { onSelectEngine(BillScannerEngine.OFFLINE_OCR) },
+                                        modifier = Modifier
+                                            .weight(1.25f)
+                                            .height(48.dp)
+                                            .testTag("bill_switch_offline_button"),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.accentScientific,
+                                            contentColor = colors.equalsKeyText
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DocumentScanner,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.bill_try_offline_button),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -319,7 +396,13 @@ fun BillScannerBottomSheet(
                             strokeWidth = 2.5.dp
                         )
                         Text(
-                            text = stringResource(R.string.bill_analyzing),
+                            text = stringResource(
+                                if (billState.selectedEngine == BillScannerEngine.OFFLINE_OCR) {
+                                    R.string.bill_analyzing_offline
+                                } else {
+                                    R.string.bill_analyzing
+                                }
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                             color = colors.textPrimary
                         )
@@ -888,6 +971,90 @@ private fun AddBillItemRow(
                 imageVector = Icons.Rounded.Add,
                 contentDescription = stringResource(R.string.bill_add_item_button),
                 tint = if (canAdd) colors.equalsKeyText else colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScannerEngineSelector(
+    selectedEngine: BillScannerEngine,
+    onSelectEngine: (BillScannerEngine) -> Unit
+) {
+    val colors = LocalCalculatorColors.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.displayBottom,
+        border = BorderStroke(1.dp, colors.displayBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            EngineOptionChip(
+                label = stringResource(R.string.bill_engine_gemini_lite),
+                icon = Icons.Rounded.Bolt,
+                selected = selectedEngine == BillScannerEngine.GEMINI_FLASH_LITE,
+                testTag = "bill_engine_gemini_lite",
+                onClick = { onSelectEngine(BillScannerEngine.GEMINI_FLASH_LITE) },
+                modifier = Modifier.weight(1f)
+            )
+            EngineOptionChip(
+                label = stringResource(R.string.bill_engine_offline_ocr),
+                icon = Icons.Rounded.DocumentScanner,
+                selected = selectedEngine == BillScannerEngine.OFFLINE_OCR,
+                testTag = "bill_engine_offline_ocr",
+                onClick = { onSelectEngine(BillScannerEngine.OFFLINE_OCR) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EngineOptionChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    val shape = RoundedCornerShape(9.dp)
+    Surface(
+        modifier = modifier
+            .height(42.dp)
+            .clip(shape)
+            .testTag(testTag)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = if (selected) colors.digitKeyBg else androidx.compose.ui.graphics.Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, colors.accentScientific.copy(alpha = 0.45f)) else null
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) colors.accentScientific else colors.textSecondary,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) colors.textPrimary else colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

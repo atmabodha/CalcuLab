@@ -1,6 +1,7 @@
 package com.example.calculator.viewmodel
 
 import android.graphics.Bitmap
+import com.example.calculator.bill.BillScannerEngine
 import com.example.calculator.voice.VoiceAlternative
 import com.example.calculator.voice.VoiceErrorType
 
@@ -50,6 +51,8 @@ sealed interface CalculatorAction {
     data object DismissVoiceStatus : CalculatorAction
     data object OpenBillScanner : CalculatorAction
     data object CloseBillScanner : CalculatorAction
+    data class SelectBillScannerEngine(val engine: BillScannerEngine) : CalculatorAction
+    data object RetryBillScan : CalculatorAction
     data class AnalyzeBillBitmap(val bitmap: Bitmap) : CalculatorAction
     data class BillScannerError(val message: String) : CalculatorAction
     data class ToggleBillItem(val itemId: Long) : CalculatorAction

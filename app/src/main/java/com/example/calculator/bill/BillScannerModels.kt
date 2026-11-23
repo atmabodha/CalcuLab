@@ -5,6 +5,11 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.round
 
+enum class BillScannerEngine {
+    GEMINI_FLASH_LITE,
+    OFFLINE_OCR
+}
+
 @Immutable
 data class BillLineItem(
     val id: Long,
@@ -23,6 +28,7 @@ data class BillScanResult(
     val roundOff: Double = 0.0,
     val printedTotal: Double? = null,
     val rawOcrText: String = "",
+    val engineUsed: BillScannerEngine = BillScannerEngine.GEMINI_FLASH_LITE,
     val isPlaceholder: Boolean = false
 ) {
     val itemsSubtotal: Double

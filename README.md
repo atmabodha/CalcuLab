@@ -8,14 +8,14 @@ CalcuLab is an Android calculator built with Kotlin and Jetpack Compose (Materia
 - **Interactive Mid-Formula Editing**: Tap anywhere in the expression or step with the `◀` / `▶` controls to place the cursor between digits or atomic scientific tokens (`sin(`, `Ans`, etc.) and edit in place.
 - **Clean New-Formula Flow & History**: Starting a new calculation automatically clears the previous result from the screen while keeping one-tap access to **Edit last** and a searchable **Calculation History** sheet where you can edit past formulas or reuse results.
 - **Offline Voice Calculator**: Dictate calculations hands-free using on-device speech-to-text (`SpeechRecognizer` with offline preference), with live audio level feedback, natural spoken math parsing (including compound numbers like `"one thousand twenty six"` and scientific functions), and one-tap alternative suggestions.
-- **Bill & Receipt Checker (Gemini Vision)**: Photograph a printed or handwritten bill or upload one via the Android Photo Picker. Powered by Firebase AI Logic (`gemini-3.8-flash`, secured with Firebase App Check—no hardcoded API keys), it lists itemized prices, preserves the bill's actual currency, checks the sum against the written/printed total, lets you toggle/add/remove items, and exports either the full sum formula or total directly into the calculator.
+- **Bill & Receipt Checker (Gemini Flash-Lite & Offline OCR)**: Photograph a printed or handwritten bill or upload one via the Android Photo Picker. Switch between ultra-fast **Gemini 3.5 Flash-Lite** (Firebase AI Logic + App Check, free tier, no API keys) and instant **Offline OCR** (on-device ML Kit), list itemized prices in the bill's actual currency, verify totals, toggle/add/remove items, and export the sum formula or total into the calculator.
 - **Adaptive & Themed UI**: Supports Dark (*Obsidian Slate*) and Light (*Ceramic Alabaster*) themes, bundled `Space Grotesk` and `JetBrains Mono` typography, and responsive layouts across phones, foldables, and tablets.
 
 ## Tech Stack
 
 - **Language & UI**: Kotlin, Jetpack Compose, Material Design 3
 - **Architecture**: MVVM (`ViewModel`, `StateFlow`, `collectAsStateWithLifecycle`)
-- **AI / Vision**: Firebase AI Logic (`gemini-3.8-flash` structured JSON output) + Firebase App Check
+- **AI / Vision**: Firebase AI Logic (`gemini-3.5-flash-lite` structured JSON output) + Firebase App Check, plus on-device ML Kit Text Recognition (Offline OCR)
 - **Voice Input**: Android `SpeechRecognizer` (on-device offline recognition)
 - **Media Capture**: `ActivityResultContracts.TakePicture` with `FileProvider` and zero-permission `ActivityResultContracts.PickVisualMedia`
 - **Testing**: JUnit 4
