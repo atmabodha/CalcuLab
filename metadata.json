@@ -1,0 +1,6 @@
+{
+  "name": "CalcuLab",
+  "description": "A precision standard and scientific calculator with a toggleable scientific keypad, live expression preview, DEG/RAD angle modes, and calculation history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
